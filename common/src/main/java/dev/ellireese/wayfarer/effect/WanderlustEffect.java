@@ -3,6 +3,7 @@ package dev.ellireese.wayfarer.effect;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import dev.ellireese.wayfarer.WayfarerAttachments;
+import dev.ellireese.wayfarer.WayfarerConfig;
 import java.util.Set;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -100,6 +101,13 @@ public final class WanderlustEffect extends MobEffect {
     }
 
     private static boolean canTravel(ServerLevel level, ServerPlayer player) {
+        if (!WayfarerConfig.enabled(WayfarerConfig.Potion.WANDERLUST)) {
+            return false;
+        }
+        if (WayfarerConfig.blockedIn(WayfarerConfig.Potion.WANDERLUST, level)) {
+            player.sendSystemMessage(Component.translatable("wayfarer.message.dimension_disabled"));
+            return false;
+        }
         if (WayfarerAttachments.hasFtbEssentials()) {
             return true;
         } else if (level.dimension().equals(Level.END)) {

@@ -9,6 +9,7 @@ public final class Wayfarer {
     public static final String MOD_ID = "wayfarer";
 
     public Wayfarer(IEventBus bus) {
+        WayfarerConfig.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         WayfarerAttachments.register(bus);
         WayfarerEffects.register(bus);
         WayfarerPotions.register(bus);

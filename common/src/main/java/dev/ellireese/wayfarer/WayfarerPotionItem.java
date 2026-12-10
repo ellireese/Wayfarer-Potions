@@ -48,6 +48,15 @@ final class WayfarerPotionItem extends PotionItem {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
+            var stack = player.getItemInHand(hand);
+            if (WayfarerConfig.isDisabled(stack)) {
+                serverPlayer.sendSystemMessage(Component.translatable("wayfarer.message.disabled"));
+                return InteractionResult.FAIL;
+            }
+            if (WayfarerConfig.blockedIn(WayfarerConfig.identify(stack), level)) {
+                serverPlayer.sendSystemMessage(Component.translatable("wayfarer.message.dimension_disabled"));
+                return InteractionResult.FAIL;
+            }
             var potion = WayfarerPotions.fromStack(player.getItemInHand(hand));
             if (WayfarerPotions.matches(potion, WayfarerPotions.HOME) && !Waypoints.has(serverPlayer, Waypoint.LAST_BED)) {
                 serverPlayer.sendSystemMessage(Component.translatable("wayfarer.message.no_bed"));

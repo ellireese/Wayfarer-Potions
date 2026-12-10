@@ -3,7 +3,7 @@ loaderVersion="[12,)"
 license="MIT"
 [[mods]]
 modId="wayfarer"
-version="1.3.0"
+version="1.3.2"
 displayName="Wayfarer Potions"
 logoFile="assets/wayfarer/icon.png"
 authors="Elli Reese"

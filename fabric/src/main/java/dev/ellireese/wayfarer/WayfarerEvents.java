@@ -33,6 +33,14 @@ final class WayfarerEvents {
                 return InteractionResult.PASS;
             }
             var stack = player.getItemInHand(hand);
+            if (WayfarerConfig.isDisabled(stack)) {
+                player.sendSystemMessage(Component.translatable("wayfarer.message.disabled"));
+                return InteractionResult.FAIL;
+            }
+            if (WayfarerConfig.blockedIn(WayfarerConfig.identify(stack), player.level())) {
+                player.sendSystemMessage(Component.translatable("wayfarer.message.dimension_disabled"));
+                return InteractionResult.FAIL;
+            }
             if (WayfarerPotions.isDisabledLingering(stack)) {
                 player.sendSystemMessage(Component.translatable("wayfarer.tooltip.lingering_disabled"));
                 return InteractionResult.FAIL;

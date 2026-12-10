@@ -15,6 +15,7 @@ public final class Wayfarer implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        WayfarerConfig.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir());
         WayfarerAttachments.init();
         WayfarerEffects.init();
         WayfarerPotions.init();

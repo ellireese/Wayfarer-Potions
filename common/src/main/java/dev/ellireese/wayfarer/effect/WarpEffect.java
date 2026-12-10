@@ -1,8 +1,9 @@
 package dev.ellireese.wayfarer.effect;
 
 import dev.ellireese.wayfarer.Waypoints;
+import dev.ellireese.wayfarer.WayfarerConfig;
 import dev.ellireese.wayfarer.Waypoint;
-import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -34,13 +35,32 @@ public final class WarpEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
-        if (entity instanceof ServerPlayer player && Waypoints.has(player, this.waypoint)) {
-            TeleportCountdown.start(player, this.countdownKey, target -> Waypoints.warpTo(target.level(), target, this.waypoint, this.missingMessageKey));
+        var potion = waypoint == Waypoint.LAST_BED ? WayfarerConfig.Potion.HOME : WayfarerConfig.Potion.RETURNING;
+        if (!WayfarerConfig.enabled(potion)) {
+            return false;
+        }
+        if (!(entity instanceof ServerPlayer player) || !canTravel(potion, player)) {
+            return false;
+        }
+        if (Waypoints.has(player, this.waypoint)) {
+            TeleportCountdown.start(player, this.countdownKey, target -> {
+                if (canTravel(potion, target)) {
+                    Waypoints.warpTo(target.level(), target, this.waypoint, this.missingMessageKey);
+                }
+            });
         } else {
             Waypoints.warpTo(level, entity, this.waypoint, this.missingMessageKey);
         }
 
         return false;
+    }
+
+    private static boolean canTravel(WayfarerConfig.Potion potion, ServerPlayer player) {
+        if (WayfarerConfig.blockedIn(potion, player.level())) {
+            player.sendSystemMessage(Component.translatable("wayfarer.message.dimension_disabled"));
+            return false;
+        }
+        return true;
     }
 
     @Override

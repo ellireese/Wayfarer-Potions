@@ -50,6 +50,14 @@ final class WayfarerEvents {
             return;
         }
         var stack = event.getItemStack();
+        if (WayfarerConfig.isDisabled(stack)) {
+            reject(event, player, "wayfarer.message.disabled");
+            return;
+        }
+        if (WayfarerConfig.blockedIn(WayfarerConfig.identify(stack), player.level())) {
+            reject(event, player, "wayfarer.message.dimension_disabled");
+            return;
+        }
         if (WayfarerPotions.isDisabledLingering(stack)) {
             reject(event, player, "wayfarer.tooltip.lingering_disabled");
         } else if (stack.is(Items.POTION)) {
