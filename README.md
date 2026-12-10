@@ -14,7 +14,7 @@ Drinkable travel potions stack up to 16. Brew with gunpowder for splash variants
 
 Install the JAR for your loader on the client and server. Fabric requires Fabric Loader 0.20.1 or later and Fabric API for Minecraft 26.3. The NeoForge build targets NeoForge 26.3.0.118 or later in the 26.3 series. Both builds use Java 25.
 
-To use the alternate bottle art, enable **Custom Wayfarer Potion Sprite** in **Options → Resource Packs**. The pack ships inside the mod and starts disabled.
+To use the alternate bottle art, enable **Custom Wayfarer Potion Sprite** in **Options â†’ Resource Packs**. The pack ships inside the mod and starts disabled.
 
 When switching loaders on an existing world, player waypoint and cooldown data use the original loader's attachment storage. Record new bed and death waypoints after switching. Item, effect, and potion IDs are the same on both builds.
 
@@ -30,4 +30,4 @@ On Windows, use `gradlew.bat build`. The release JARs appear under `fabric/build
 
 ## Credits and license
 
-Wayfarer Potions is by **Elli Reese** (ellireese@protonmail.me). The [Wayfarer Potions Attribution License](LICENSE) permits use, review, modification, and redistribution with credit. Include the official GitHub and Modrinth links when available.
+Wayfarer Potions is by **Elli Reese** (ellireese@protonmail.me). Wayfarer Potions is licensed under the [MIT License](LICENSE). Reuse and redistribution require keeping the copyright and permission notices.

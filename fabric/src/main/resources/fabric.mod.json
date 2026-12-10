@@ -4,7 +4,7 @@
   "version": "1.3.0",
   "name": "Wayfarer Potions",
   "description": "Brewable travel potions for your last death, your last bed, or a random destination.",
-  "license": "LicenseRef-Wayfarer-Attribution",
+  "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": [
