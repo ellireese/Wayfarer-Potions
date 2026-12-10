@@ -28,6 +28,6 @@ Install a JDK 25 and point `JAVA_HOME` at it. Run the Gradle wrapper from the re
 
 On Windows, use `gradlew.bat build`. The release JARs appear under `fabric/build/libs/` and `neoforge/build/libs/`.
 
-## Credits and license
+## Credits and License
 
 Wayfarer Potions is by **Elli Reese** (ellireese@protonmail.me). Wayfarer Potions is licensed under the [MIT License](LICENSE). Reuse and redistribution require keeping the copyright and permission notices.
