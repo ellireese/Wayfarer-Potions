@@ -1,0 +1,8 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.149'
+}
+
+neoForge {
+    version = '26.3.0.118'
+}

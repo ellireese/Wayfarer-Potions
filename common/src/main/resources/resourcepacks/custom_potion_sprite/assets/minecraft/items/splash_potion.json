@@ -1,0 +1,46 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "minecraft:potion_contents",
+    "cases": [
+      {
+        "when": {
+          "potion": "wayfarer:returning"
+        },
+        "model": {
+          "type": "minecraft:model",
+          "model": "wayfarer:item/returning_splash_potion"
+        }
+      },
+      {
+        "when": {
+          "potion": "wayfarer:home"
+        },
+        "model": {
+          "type": "minecraft:model",
+          "model": "wayfarer:item/home_splash_potion"
+        }
+      },
+      {
+        "when": {
+          "potion": "wayfarer:wanderlust"
+        },
+        "model": {
+          "type": "minecraft:model",
+          "model": "wayfarer:item/wanderlust_splash_potion"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:item/splash_potion",
+      "tints": [
+        {
+          "type": "minecraft:potion",
+          "default": -13083194
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+package dev.ellireese.wayfarer;
+
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class Wayfarer implements ModInitializer {
+    public static final String MOD_ID = "wayfarer";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    @Override
+    public void onInitialize() {
+        WayfarerAttachments.init();
+        WayfarerEffects.init();
+        WayfarerPotions.init();
+        WayfarerEvents.register();
+        LOGGER.info("Wayfarer Potions loaded.");
+    }
+}

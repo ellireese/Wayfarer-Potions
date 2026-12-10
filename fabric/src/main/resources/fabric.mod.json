@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "wayfarer",
+  "version": "1.3.0",
+  "name": "Wayfarer Potions",
+  "description": "Brewable travel potions for your last death, your last bed, or a random destination.",
+  "license": "LicenseRef-Wayfarer-Attribution",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.ellireese.wayfarer.Wayfarer"
+    ],
+    "client": [
+      "dev.ellireese.wayfarer.WayfarerClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.168.0"
+  },
+  "mixins": [
+    "wayfarer.mixins.json"
+  ],
+  "icon": "assets/wayfarer/icon.png",
+  "authors": [
+    "Elli Reese"
+  ],
+  "contact": {
+    "email": "ellireese@protonmail.me"
+  }
+}

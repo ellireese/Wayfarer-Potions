@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "dev.ellireese.wayfarer.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ImbueRecipeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

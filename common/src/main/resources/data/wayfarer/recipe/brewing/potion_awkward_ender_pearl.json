@@ -1,0 +1,15 @@
+{
+  "input": {
+    "item": "minecraft:potion",
+    "potion_contents": {
+      "potions": "minecraft:awkward"
+    }
+  },
+  "output": {
+    "id": "wayfarer:returning"
+  },
+  "reagent": {
+    "item": "minecraft:ender_pearl"
+  },
+  "type": "minecraft:brewing"
+}
