@@ -18,7 +18,7 @@ To use the alternate bottle art, enable **Custom Wayfarer Potion Sprite** under 
 
 When switching loaders on an existing world, player waypoint and cooldown data use the original loader's attachment storage. Record new bed and death waypoints after switching. Item, effect, and potion IDs are the same on both builds.
 
-## Configure potions
+## Configure Potions
 
 The first launch creates `config/wayfarer-potions.json`. On a dedicated server,
 edit the server's file. In single-player, edit the file in your game instance.
@@ -61,7 +61,7 @@ Existing config files continue to work. Add the new fields to any potion
 section as needed. The defaults are `"clericTradeEnabled": true` and
 `"disabledDimensions": []`.
 
-## Build from source
+## Build from Source
 
 Install a JDK 25 and point `JAVA_HOME` at it. Run the Gradle wrapper from the repository root. The first build downloads Minecraft and the loader dependencies.
 
