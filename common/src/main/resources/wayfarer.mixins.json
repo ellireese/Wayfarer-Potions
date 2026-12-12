@@ -7,9 +7,15 @@
     "RecipeMapMixin",
     "TradeAvailabilityMixin",
     "MerchantOfferMixin",
-    "ClericOfferMixin"
+    "ClericOfferMixin",
+    "ItemStackMixin",
+    "ItemInstanceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "client": [
+    "client.DialogScreensMixin",
+    "client.DialogScreenMixin"
+  ]
 }

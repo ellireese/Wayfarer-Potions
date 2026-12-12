@@ -13,6 +13,14 @@ public final class Wayfarer {
         WayfarerAttachments.register(bus);
         WayfarerEffects.register(bus);
         WayfarerPotions.register(bus);
+        var items = net.neoforged.neoforge.registries.DeferredRegister.create(
+                net.minecraft.core.registries.Registries.ITEM, MOD_ID);
+        items.register("friendship", FriendshipPotion::new);
+        items.register(bus);
+        var recipes = net.neoforged.neoforge.registries.DeferredRegister.create(
+                net.minecraft.core.registries.Registries.RECIPE_SERIALIZER, MOD_ID);
+        recipes.register("link_friendship", () -> FriendshipLinkRecipe.SERIALIZER);
+        recipes.register(bus);
         WayfarerEvents.register();
     }
 

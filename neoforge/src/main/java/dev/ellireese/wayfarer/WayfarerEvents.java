@@ -8,6 +8,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -22,10 +23,15 @@ final class WayfarerEvents {
         bus.addListener(EventPriority.LOWEST, WayfarerEvents::onDeath);
         bus.addListener(EventPriority.LOWEST, WayfarerEvents::onSetSpawn);
         bus.addListener(WayfarerEvents::onRightClick);
-        bus.addListener((ServerTickEvent.Post event) -> TeleportCountdown.tick(event.getServer()));
+        bus.addListener((RegisterCommandsEvent event) -> FriendshipRequests.registerCommands(event.getDispatcher()));
+        bus.addListener((ServerTickEvent.Post event) -> {
+            TeleportCountdown.tick(event.getServer());
+            FriendshipRequests.tick(event.getServer());
+        });
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 TeleportCountdown.disconnect(player);
+                FriendshipRequests.disconnect(player);
             }
         });
     }
@@ -33,6 +39,7 @@ final class WayfarerEvents {
     private static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             Waypoints.record(player, Waypoint.LAST_DEATH);
+            PlayerHeads.drop(player, event.getSource());
         }
     }
 

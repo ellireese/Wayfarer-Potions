@@ -1,14 +1,17 @@
 # Wayfarer Potions
 
-Wayfarer Potions adds three brewable travel potions to Minecraft 26.3.
+Wayfarer Potions 2.0 adds four brewable teleportation potions to Minecraft 26.3 on Fabric and NeoForge.
 
 | Potion | Brew an Awkward Potion with | Destination |
 | --- | --- | --- |
 | Home | Compass | Your last bed |
 | Returning | Ender Pearl | Your last death |
 | Wanderlust | Chorus Fruit | A random destination in the current dimension |
+| Friendship (Unlinked) | Eye of Ender | An online player who accepts your request, after linking with a player head |
 
-Drinkable travel potions stack up to 16. Brew with gunpowder for splash variants. Travel potions have a short countdown before teleportation.
+Brew Home, Returning, or Wanderlust with gunpowder for splash variants. These three potions have a three-second countdown before teleportation.
+
+Splash potions affect players in the splash area, including the thrower if they are close enough. Each player hit by Home goes to their own recorded bed. Returning uses each player's own last death location, and Wanderlust selects a random destination separately for each player. A player without a recorded bed or death location stays in place when hit by the corresponding potion.
 
 ## Install
 
@@ -18,48 +21,92 @@ To use the alternate bottle art, enable **Custom Wayfarer Potion Sprite** under 
 
 When switching loaders on an existing world, player waypoint and cooldown data use the original loader's attachment storage. Record new bed and death waypoints after switching. Item, effect, and potion IDs are the same on both builds.
 
+## Potion of Friendship
+
+Brew an Awkward Potion with an Eye of Ender to make a Potion of Friendship
+(Unlinked). Shapelessly craft it with a player head to bind the potion. A
+profiled head binds by player UUID. A head renamed in an anvil binds by the
+exact username written on it.
+
+Use the linked potion while its target is online. The target gets a centered
+**Teleport Request** dialog with **Accept**, **Decline**, and **Block** buttons.
+The requester sees a 30-second countdown. An unanswered request expires. Keep
+the bottle in the same hand while waiting. Only a successful teleport spends the
+potion. The **Block** hover tooltip explains that blocking declines the current
+request and prevents new requests from that player for 30 minutes, even if they
+reconnect or the world restarts. Friendship has no splash or cleric variant.
+
+A player killed by another player has a 50% chance to drop their named head
+with their skin. Keep Inventory suppresses the drop. The top-level
+`playerHeadDropChance` config field accepts a number from 0 to 1.
+
 ## Configure Potions
 
 The first launch creates `config/wayfarer-potions.json`. On a dedicated server,
 edit the server's file. In single-player, edit the file in your game instance.
 Restart Minecraft or the server after editing.
 
-Each of `home`, `returning`, and `wanderlust` has its own settings. For example,
-this changes Home to brew from a Mundane Potion and a recovery compass:
+This is the generated default config. Missing fields in existing config files
+use these defaults.
 
 ```json
 {
+  "playerHeadDropChance": 0.5,
+  "potionStackingEnabled": false,
   "home": {
     "enabled": true,
-    "basePotion": "minecraft:mundane",
-    "reagent": "minecraft:recovery_compass",
-    "disabledDimensions": ["minecraft:the_nether"],
-    "clericTradeEnabled": false
+    "basePotion": "minecraft:awkward",
+    "reagent": "minecraft:compass",
+    "disabledDimensions": [],
+    "clericTradeEnabled": true
+  },
+  "returning": {
+    "enabled": true,
+    "basePotion": "minecraft:awkward",
+    "reagent": "minecraft:ender_pearl",
+    "disabledDimensions": [],
+    "clericTradeEnabled": true
+  },
+  "wanderlust": {
+    "enabled": true,
+    "basePotion": "minecraft:awkward",
+    "reagent": "minecraft:chorus_fruit",
+    "disabledDimensions": [],
+    "clericTradeEnabled": true
+  },
+  "friendship": {
+    "enabled": true,
+    "basePotion": "minecraft:awkward",
+    "reagent": "minecraft:ender_eye",
+    "disabledDimensions": [],
+    "clericTradeEnabled": true
   }
 }
 ```
 
-Use a registered potion ID for `basePotion` and a registered item ID for
-`reagent`. Changes apply to the drinkable and direct splash recipes. Gunpowder
-still converts a drinkable version into its splash variant. Missing fields use
-the defaults in the brewing table. Invalid recipe IDs fall back to the default
-recipe and log a warning.
+Wayfarer potions are unstackable by default. Set `potionStackingEnabled` to
+`true` to allow stacks of up to 16 for the drinkable and supported splash
+variants. Existing stacks keep their contents and can be split. In multiplayer,
+match the server setting in each client's config so inventory previews agree.
 
-Set an entry's `enabled` to `false` to block brewing, cleric purchases, and
-teleportation for that potion. Existing bottles remain in inventories and work
-again when the potion is re-enabled.
+Use a registered potion ID for `basePotion` and a registered item ID for
+`reagent`. Changes apply to the drinkable recipe and any direct splash recipe.
+Gunpowder still converts Home, Returning, and Wanderlust into their splash
+variants. Invalid recipe IDs fall back to the default recipe and log a warning.
+
+Set an entry's `enabled` to `false` to block brewing, cleric purchases,
+Friendship linking where applicable, and teleportation for that potion. Existing
+bottles remain in inventories and work again when the potion is re-enabled.
 
 An Expert cleric can offer Home, Returning, or Wanderlust for 12 emeralds each.
 Set `clericTradeEnabled` to `false` to stop clerics from selling that potion,
-including in existing offers, while leaving brewing and use available.
+including in existing offers, while leaving brewing and use available. The
+Friendship entry includes the same field and has no cleric offer.
+
 `disabledDimensions` lists dimension IDs where the potion cannot be thrown,
 drunk, or take effect. It checks the starting dimension and leaves travel into
 that dimension available. Wanderlust retains its existing End restriction when
 using its built-in random teleport.
-
-Existing config files continue to work. Add the new fields to any potion
-section as needed. The defaults are `"clericTradeEnabled": true` and
-`"disabledDimensions": []`.
 
 ## Build from Source
 

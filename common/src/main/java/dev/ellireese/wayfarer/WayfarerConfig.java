@@ -20,7 +20,8 @@ public final class WayfarerConfig {
     public enum Potion {
         HOME("home", "compass"),
         RETURNING("returning", "ender_pearl"),
-        WANDERLUST("wanderlust", "chorus_fruit");
+        WANDERLUST("wanderlust", "chorus_fruit"),
+        FRIENDSHIP("friendship", "ender_eye");
 
         public final String id;
         public final String defaultReagent;
@@ -41,15 +42,30 @@ public final class WayfarerConfig {
     private static final org.slf4j.Logger LOGGER = LoggerFactory.getLogger("wayfarer");
     private static Map<Potion, Settings> settings = Map.copyOf(defaults());
 
+    private static double playerHeadDropChance = 0.5;
+    private static boolean potionStackingEnabled;
+
+    public static boolean potionStackingEnabled() {
+        return potionStackingEnabled;
+    }
+
+    public static double playerHeadDropChance() {
+        return playerHeadDropChance;
+    }
+
     private WayfarerConfig() {}
 
     public static void load(Path directory) {
         Path file = directory.resolve("wayfarer-potions.json");
         var loaded = defaults();
+        playerHeadDropChance = 0.5;
+        potionStackingEnabled = false;
         try {
             if (Files.notExists(file)) {
                 Files.createDirectories(directory);
                 JsonObject json = new JsonObject();
+                json.addProperty("playerHeadDropChance", playerHeadDropChance);
+                json.addProperty("potionStackingEnabled", false);
                 loaded.forEach((potion, values) -> {
                     JsonObject section = new JsonObject();
                     section.addProperty("enabled", values.enabled());
@@ -66,6 +82,16 @@ public final class WayfarerConfig {
             } else {
                 try (var reader = Files.newBufferedReader(file)) {
                     JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+                    potionStackingEnabled = readBoolean(json, "potionStackingEnabled", "potionStackingEnabled", false);
+                    var chance = json.get("playerHeadDropChance");
+                    if (chance != null) {
+                        if (chance.isJsonPrimitive() && chance.getAsJsonPrimitive().isNumber()
+                                && chance.getAsDouble() >= 0 && chance.getAsDouble() <= 1) {
+                            playerHeadDropChance = chance.getAsDouble();
+                        } else {
+                            LOGGER.warn("Invalid playerHeadDropChance. Expected a number from 0 to 1. Using 0.5.");
+                        }
+                    }
                     for (Potion potion : Potion.values()) {
                         if (!json.has(potion.id)) {
                             continue;
@@ -78,17 +104,18 @@ public final class WayfarerConfig {
                         var fields = section.getAsJsonObject();
                         var fallback = loaded.get(potion);
                         loaded.put(potion, new Settings(
-                                readBoolean(fields, potion, "enabled", fallback.enabled()),
+                                readBoolean(fields, potion.id + ".enabled", "enabled", fallback.enabled()),
                                 readId(fields, potion, "basePotion", fallback.basePotion()),
                                 readId(fields, potion, "reagent", fallback.reagent()),
                                 readDimensions(fields, potion),
-                                readBoolean(fields, potion, "clericTradeEnabled", fallback.clericTradeEnabled())));
+                                readBoolean(fields, potion.id + ".clericTradeEnabled", "clericTradeEnabled", fallback.clericTradeEnabled())));
                     }
                 }
             }
         } catch (IOException | com.google.gson.JsonParseException | IllegalStateException e) {
             LOGGER.warn("Could not load Wayfarer Potions config. Using defaults.", e);
             loaded = defaults();
+            potionStackingEnabled = false;
         }
         settings = Map.copyOf(loaded);
     }
@@ -119,6 +146,7 @@ public final class WayfarerConfig {
             case "home" -> Potion.HOME;
             case "returning" -> Potion.RETURNING;
             case "wanderlust" -> Potion.WANDERLUST;
+            case "friendship" -> Potion.FRIENDSHIP;
             default -> null;
         };
     }
@@ -126,6 +154,12 @@ public final class WayfarerConfig {
     public static Potion identify(net.minecraft.world.item.ItemStack stack) {
         return identify(BuiltInRegistries.ITEM.getKey(stack.getItem()),
                 stack.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS));
+    }
+
+    public static boolean isWayfarerPotion(net.minecraft.world.item.ItemStack stack) {
+        var item = stack.getItem();
+        return (item instanceof net.minecraft.world.item.PotionItem || item instanceof net.minecraft.world.item.ThrowablePotionItem)
+                && identify(stack) != null;
     }
 
     public static boolean isDisabled(net.minecraft.world.item.ItemStack stack) {
@@ -146,7 +180,7 @@ public final class WayfarerConfig {
         return potion != null && !get(potion).clericTradeEnabled();
     }
 
-    private static boolean readBoolean(JsonObject fields, Potion potion, String key, boolean fallback) {
+    private static boolean readBoolean(JsonObject fields, String setting, String key, boolean fallback) {
         var value = fields.get(key);
         if (value == null) {
             return fallback;
@@ -154,7 +188,7 @@ public final class WayfarerConfig {
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) {
             return value.getAsBoolean();
         }
-        LOGGER.warn("Invalid {}.{}. Using {}.", potion.id, key, fallback);
+        LOGGER.warn("Invalid {}. Using {}.", setting, fallback);
         return fallback;
     }
 

@@ -1,6 +1,7 @@
 package dev.ellireese.wayfarer;
 
 import dev.ellireese.wayfarer.effect.TeleportCountdown;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -15,11 +16,19 @@ final class WayfarerEvents {
     private WayfarerEvents() {}
 
     static void register() {
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TeleportCountdown.disconnect(handler.player));
-        ServerTickEvents.END_SERVER_TICK.register(TeleportCountdown::tick);
+        CommandRegistrationCallback.EVENT.register((dispatcher, lookup, environment) -> FriendshipRequests.registerCommands(dispatcher));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            TeleportCountdown.disconnect(handler.player);
+            FriendshipRequests.disconnect(handler.player);
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            TeleportCountdown.tick(server);
+            FriendshipRequests.tick(server);
+        });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof ServerPlayer player) {
                 Waypoints.record(player, Waypoint.LAST_DEATH);
+                PlayerHeads.drop(player, source);
             }
         });
         EntitySleepEvents.ALLOW_SETTING_SPAWN.register((entity, position) -> {
