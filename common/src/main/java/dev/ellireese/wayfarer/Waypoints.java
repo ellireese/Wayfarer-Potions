@@ -32,30 +32,34 @@ public final class Waypoints {
 
     public static void warpTo(ServerLevel level, LivingEntity entity, Waypoint waypoint, String missingMessageKey) {
         if (entity instanceof ServerPlayer player) {
-            GlobalPos position = WayfarerAttachments.get(player, waypoint);
-            if (position == null) {
-                player.sendSystemMessage(Component.translatable(missingMessageKey));
-            } else {
-                MinecraftServer server = level.getServer();
-                if (server != null) {
-                    ServerLevel destinationLevel = server.getLevel(position.dimension());
-                    if (destinationLevel == null) {
-                        player.sendSystemMessage(Component.translatable("wayfarer.message.dimension_missing"));
-                    } else {
-                        BlockPos origin = player.blockPosition();
-                        ServerLevel originLevel = player.level();
-                        server.schedule(server.wrapRunnable(() -> {
-                            if (!player.isRemoved()) {
-                                originLevel.playSound(null, origin, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
-                                Vec3 destination = landingSpot(destinationLevel, position.pos());
-                                player.teleport(new TeleportTransition(destinationLevel, destination, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
-                                destinationLevel.playSound(null, BlockPos.containing(destination), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
-                            }
-                        }));
-                    }
-                }
-            }
+            warpTo(level, player, WayfarerAttachments.get(player, waypoint), missingMessageKey);
         }
+    }
+
+    public static void warpTo(ServerLevel level, ServerPlayer player, GlobalPos position, String missingMessageKey) {
+        if (position == null) {
+            player.sendSystemMessage(Component.translatable(missingMessageKey));
+            return;
+        }
+        MinecraftServer server = level.getServer();
+        if (server == null) {
+            return;
+        }
+        ServerLevel destinationLevel = server.getLevel(position.dimension());
+        if (destinationLevel == null) {
+            player.sendSystemMessage(Component.translatable("wayfarer.message.dimension_missing"));
+            return;
+        }
+        BlockPos origin = player.blockPosition();
+        ServerLevel originLevel = player.level();
+        server.schedule(server.wrapRunnable(() -> {
+            if (!player.isRemoved()) {
+                originLevel.playSound(null, origin, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+                Vec3 destination = landingSpot(destinationLevel, position.pos());
+                player.teleport(new TeleportTransition(destinationLevel, destination, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
+                destinationLevel.playSound(null, BlockPos.containing(destination), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
+        }));
     }
 
     private static Vec3 landingSpot(ServerLevel level, BlockPos origin) {

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:brewing",
+  "input": {"item": "wayfarer:friendship"},
+  "reagent": {"item": "minecraft:gunpowder"},
+  "output": {"id": "wayfarer:splash_friendship"}
+}

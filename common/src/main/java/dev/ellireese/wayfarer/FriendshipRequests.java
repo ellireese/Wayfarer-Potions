@@ -3,11 +3,13 @@ package dev.ellireese.wayfarer;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -26,6 +28,7 @@ import net.minecraft.server.dialog.DialogAction;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.PlainMessage;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -38,7 +41,11 @@ final class FriendshipRequests {
     private static final Map<ServerPlayer, Long> RETRY_AFTER = new WeakHashMap<>();
 
     private record Request(ServerPlayer sender, ServerPlayer recipient, InteractionHand hand,
-                           ItemStack potion, UUID token, long deadline) {}
+                           ItemStack potion, List<ServerPlayer> travelers, ServerLevel origin, UUID token, long deadline) {
+        boolean isSplash() {
+            return hand == null;
+        }
+    }
 
     private enum Response { ACCEPT, DECLINE, BLOCK }
 
@@ -56,7 +63,14 @@ final class FriendshipRequests {
     }
 
     static void start(ServerPlayer sender, InteractionHand hand) {
-        var potion = sender.getItemInHand(hand);
+        start(sender, hand, sender.getItemInHand(hand), List.of(sender));
+    }
+
+    static void startSplash(ServerPlayer sender, ItemStack potion, List<ServerPlayer> travelers) {
+        start(sender, null, potion, travelers);
+    }
+
+    private static void start(ServerPlayer sender, InteractionHand hand, ItemStack potion, List<ServerPlayer> candidates) {
         var link = FriendshipPotion.Target.from(potion);
         if (!allowedSource(sender)) {
             message(sender, "unavailable");
@@ -76,17 +90,26 @@ final class FriendshipRequests {
             message(sender, "self");
             return;
         }
-        if (FriendshipBlocks.in(sender.level().getServer()).blocks(recipient.getUUID(), sender.getUUID())) {
+        var blocks = FriendshipBlocks.in(sender.level().getServer());
+        if (blocks.blocks(recipient.getUUID(), sender.getUUID())) {
             message(sender, "unavailable_target");
+            return;
+        }
+        var travelers = candidates.stream().filter(player -> player != recipient && allowedSource(player)
+                        && !blocks.blocks(recipient.getUUID(), player.getUUID()))
+                .distinct().toList();
+        if (travelers.isEmpty()) {
+            message(sender, "no_travelers");
             return;
         }
         var retryAfter = RETRY_AFTER.get(sender);
         if ((retryAfter != null && retryAfter - System.nanoTime() > 0) || REQUESTS.values().stream().anyMatch(request ->
-                        involved(request, sender) || involved(request, recipient))) {
+                        involved(request, sender) || involved(request, recipient) || travelers.stream().anyMatch(player -> involved(request, player)))) {
             message(sender, "busy");
             return;
         }
-        var request = new Request(sender, recipient, hand, potion, UUID.randomUUID(), System.nanoTime() + TIMEOUT_SECONDS * SECOND);
+        var request = new Request(sender, recipient, hand, potion, travelers, sender.level(), UUID.randomUUID(),
+                System.nanoTime() + TIMEOUT_SECONDS * SECOND);
         REQUESTS.put(recipient, request);
         recipient.connection.send(new ClientboundShowDialogPacket(Holder.direct(dialog(request))));
         showTimer(request, TIMEOUT_SECONDS);
@@ -142,18 +165,35 @@ final class FriendshipRequests {
             close(request, response == Response.ACCEPT ? "cancelled" : "declined", false);
             return 0;
         }
-        var sender = request.sender();
         var level = recipient.level();
-        var landing = findLanding(sender, recipient);
-        if (landing == null || !sender.teleportTo(level, landing.x, landing.y, landing.z,
-                java.util.Set.of(), sender.getYRot(), sender.getXRot(), true)) {
+        var landings = new LinkedHashMap<ServerPlayer, Vec3>();
+        for (var traveler : request.travelers()) {
+            var landing = findLanding(traveler, recipient);
+            if (landing == null) {
+                close(request, "no_landing", false);
+                return 0;
+            }
+            landings.put(traveler, landing);
+        }
+        var arrived = landings.entrySet().stream().filter(entry -> {
+            var traveler = entry.getKey();
+            var landing = entry.getValue();
+            if (!traveler.teleportTo(level, landing.x, landing.y, landing.z, java.util.Set.of(),
+                    traveler.getYRot(), traveler.getXRot(), true)) {
+                return false;
+            }
+            traveler.resetFallDistance();
+            return true;
+        }).map(Map.Entry::getKey).toList();
+        if (arrived.isEmpty()) {
             close(request, "no_landing", false);
             return 0;
         }
-        sender.resetFallDistance();
-        FriendshipPotion.consume(sender, request.hand());
-        close(request, "arrived", false);
-        message(recipient, "accepted", sender.getGameProfile().name());
+        if (!request.isSplash()) {
+            FriendshipPotion.consume(request.sender(), request.hand());
+        }
+        close(request, arrived.size() == landings.size() ? "arrived" : "partial", false);
+        message(recipient, "accepted", names(arrived));
         return 1;
     }
 
@@ -186,9 +226,18 @@ final class FriendshipRequests {
         var sender = request.sender();
         var recipient = request.recipient();
         var players = sender.level().getServer().getPlayerList();
-        return players.getPlayer(sender.getUUID()) == sender && players.getPlayer(recipient.getUUID()) == recipient
-                && allowedSource(sender) && recipient.isAlive() && !recipient.isSpectator()
-                && sender.getItemInHand(request.hand()) == request.potion() && !request.potion().isEmpty();
+        if (players.getPlayer(sender.getUUID()) != sender || players.getPlayer(recipient.getUUID()) != recipient
+                || !allowedSource(sender) || !recipient.isAlive() || recipient.isSpectator()) {
+            return false;
+        }
+        if (!request.isSplash()) {
+            return sender.getItemInHand(request.hand()) == request.potion() && !request.potion().isEmpty();
+        }
+        var blocks = FriendshipBlocks.in(request.origin().getServer());
+        return sender.level() == request.origin() && WayfarerConfig.get(WayfarerConfig.Potion.FRIENDSHIP).specialSplash()
+                && request.travelers().stream().allMatch(player -> players.getPlayer(player.getUUID()) == player
+                        && player.level() == request.origin() && allowedSource(player)
+                        && !blocks.blocks(recipient.getUUID(), player.getUUID()));
     }
 
     private static boolean allowedSource(ServerPlayer sender) {
@@ -197,7 +246,7 @@ final class FriendshipRequests {
     }
 
     private static boolean involved(Request request, ServerPlayer player) {
-        return request.sender() == player || request.recipient() == player;
+        return request.sender() == player || request.recipient() == player || request.travelers().contains(player);
     }
 
     private static void close(Request request, String result, boolean clearDialog) {
@@ -205,6 +254,12 @@ final class FriendshipRequests {
         RETRY_AFTER.put(sender, System.nanoTime() + 10 * SECOND);
         sender.sendOverlayMessage(Component.empty());
         message(sender, result);
+        for (var traveler : request.travelers()) {
+            if (traveler != sender) {
+                traveler.sendOverlayMessage(Component.empty());
+                message(traveler, result);
+            }
+        }
         if (clearDialog) {
             request.recipient().connection.send(ClientboundClearDialogPacket.INSTANCE);
             message(request.recipient(), result);
@@ -212,13 +267,18 @@ final class FriendshipRequests {
     }
 
     private static void showTimer(Request request, long seconds) {
-        request.sender().sendOverlayMessage(Component.translatable("wayfarer.friendship.waiting",
-                request.recipient().getGameProfile().name(), seconds));
+        var timer = Component.translatable("wayfarer.friendship.waiting", request.recipient().getGameProfile().name(), seconds);
+        request.sender().sendOverlayMessage(timer);
+        for (var traveler : request.travelers()) {
+            if (traveler != request.sender()) {
+                traveler.sendOverlayMessage(timer);
+            }
+        }
     }
 
     private static MultiActionDialog dialog(Request request) {
-        var body = new PlainMessage(Component.translatable("wayfarer.friendship.prompt",
-                request.sender().getGameProfile().name(), TIMEOUT_SECONDS), 280);
+        String prompt = request.travelers().size() == 1 ? "wayfarer.friendship.prompt" : "wayfarer.friendship.group_prompt";
+        var body = new PlainMessage(Component.translatable(prompt, names(request.travelers()), TIMEOUT_SECONDS), 280);
         var common = new CommonDialogData(Component.translatable("wayfarer.friendship.title"),
                 Optional.empty(), true, false, DialogAction.CLOSE, List.of(body), List.of());
         var decline = button(request, "decline");
@@ -228,9 +288,15 @@ final class FriendshipRequests {
 
     private static ActionButton button(Request request, String action) {
         Optional<Component> tooltip = action.equals("block")
-                ? Optional.of(Component.translatable("wayfarer.friendship.block_tooltip")) : Optional.empty();
+                ? Optional.of(request.isSplash() ? Component.translatable("wayfarer.friendship.splash_block_tooltip",
+                        request.sender().getGameProfile().name()) : Component.translatable("wayfarer.friendship.block_tooltip"))
+                : Optional.empty();
         return new ActionButton(new CommonButtonData(Component.translatable("wayfarer.friendship." + action), tooltip, 120),
                 Optional.of(new StaticAction(new ClickEvent.RunCommand("/wayfarerfriend " + action + " " + request.token()))));
+    }
+
+    private static String names(List<ServerPlayer> players) {
+        return players.stream().map(player -> player.getGameProfile().name()).sorted().collect(Collectors.joining(", "));
     }
 
     private static void message(ServerPlayer player, String key, Object... arguments) {

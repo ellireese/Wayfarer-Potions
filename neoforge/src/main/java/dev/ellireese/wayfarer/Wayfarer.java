@@ -16,6 +16,7 @@ public final class Wayfarer {
         var items = net.neoforged.neoforge.registries.DeferredRegister.create(
                 net.minecraft.core.registries.Registries.ITEM, MOD_ID);
         items.register("friendship", FriendshipPotion::new);
+        items.register("splash_friendship", FriendshipSplashPotion::new);
         items.register(bus);
         var recipes = net.neoforged.neoforge.registries.DeferredRegister.create(
                 net.minecraft.core.registries.Registries.RECIPE_SERIALIZER, MOD_ID);

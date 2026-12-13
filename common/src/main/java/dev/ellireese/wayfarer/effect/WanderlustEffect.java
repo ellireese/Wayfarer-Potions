@@ -5,6 +5,8 @@ import com.mojang.brigadier.tree.RootCommandNode;
 import dev.ellireese.wayfarer.WayfarerAttachments;
 import dev.ellireese.wayfarer.WayfarerConfig;
 import java.util.Set;
+import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,25 +68,9 @@ public final class WanderlustEffect extends MobEffect {
                 long now = System.currentTimeMillis();
                 WayfarerAttachments.setNextUse(player, now + 600000L);
                 message(player, "looking");
-                RandomSource random = level.getRandom();
-
-                for (int attempt = 0; attempt < 100; attempt++) {
-                    double distance = 500.0 + random.nextDouble() * 24500.0;
-                    double angle = random.nextDouble() * 2.0 * Math.PI;
-                    BlockPos candidate = new BlockPos(Mth.floor(Math.cos(angle) * distance), 256, Mth.floor(Math.sin(angle) * distance));
-                    if (level.getWorldBorder().isWithinBounds(candidate) && !level.getBiome(candidate).is(BIOMES)) {
-                        BlockPos landing = findLanding(level, candidate);
-                        if (landing != null) {
-                            Vec3 destination = Vec3.atBottomCenterOf(landing);
-                            if (player.teleportTo(level, destination.x, destination.y, destination.z, Set.of(), player.getYRot(), player.getXRot(), true)) {
-                                player.resetFallDistance();
-                                return;
-                            }
-                        }
-                    }
+                if (findDestination(level, destination -> land(level, player, destination)) == null) {
+                    message(player, "failed");
                 }
-
-                message(player, "failed");
             } else {
                 Commands commands = level.getServer().getCommands();
                 RootCommandNode root = commands.getDispatcher().getRoot();
@@ -101,6 +87,10 @@ public final class WanderlustEffect extends MobEffect {
     }
 
     private static boolean canTravel(ServerLevel level, ServerPlayer player) {
+        return canTravel(level, player, WayfarerAttachments.hasFtbEssentials());
+    }
+
+    private static boolean canTravel(ServerLevel level, ServerPlayer player, boolean externalRtp) {
         if (!WayfarerConfig.enabled(WayfarerConfig.Potion.WANDERLUST)) {
             return false;
         }
@@ -108,7 +98,7 @@ public final class WanderlustEffect extends MobEffect {
             player.sendSystemMessage(Component.translatable("wayfarer.message.dimension_disabled"));
             return false;
         }
-        if (WayfarerAttachments.hasFtbEssentials()) {
+        if (externalRtp) {
             return true;
         } else if (level.dimension().equals(Level.END)) {
             message(player, "not_here");
@@ -123,6 +113,67 @@ public final class WanderlustEffect extends MobEffect {
                 return true;
             }
         }
+    }
+
+    public static void splashTogether(ServerLevel level, List<ServerPlayer> players) {
+        var trip = new SharedTrip(level);
+        for (var player : players) {
+            if (canTravel(level, player, false)) {
+                TeleportCountdown.start(player, "wayfarer.countdown.wanderlust", trip::teleport);
+            }
+        }
+    }
+
+    private static final class SharedTrip {
+        private final ServerLevel level;
+        private boolean searched;
+        private Vec3 destination;
+
+        private SharedTrip(ServerLevel level) {
+            this.level = level;
+        }
+
+        private void teleport(ServerPlayer player) {
+            if (player.level() != level || !canTravel(level, player, false)) {
+                return;
+            }
+            WayfarerAttachments.setNextUse(player, System.currentTimeMillis() + 600000L);
+            message(player, "looking");
+            if (!searched) {
+                destination = findDestination(level, position -> true);
+                searched = true;
+            }
+            if (destination == null || !land(level, player, destination)) {
+                message(player, "failed");
+            }
+        }
+    }
+
+    private static boolean land(ServerLevel level, ServerPlayer player, Vec3 destination) {
+        if (!player.teleportTo(level, destination.x, destination.y, destination.z, Set.of(), player.getYRot(), player.getXRot(), true)) {
+            return false;
+        }
+        player.resetFallDistance();
+        return true;
+    }
+
+    private static Vec3 findDestination(ServerLevel level, Predicate<Vec3> accept) {
+        RandomSource random = level.getRandom();
+        for (int attempt = 0; attempt < 100; attempt++) {
+            double distance = 500.0 + random.nextDouble() * 24500.0;
+            double angle = random.nextDouble() * 2.0 * Math.PI;
+            var candidate = new BlockPos(Mth.floor(Math.cos(angle) * distance), 256, Mth.floor(Math.sin(angle) * distance));
+            if (level.getWorldBorder().isWithinBounds(candidate) && !level.getBiome(candidate).is(BIOMES)) {
+                var landing = findLanding(level, candidate);
+                if (landing != null) {
+                    var destination = Vec3.atBottomCenterOf(landing);
+                    if (accept.test(destination)) {
+                        return destination;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private static BlockPos findLanding(ServerLevel level, BlockPos candidate) {

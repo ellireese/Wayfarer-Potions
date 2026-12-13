@@ -13,7 +13,8 @@ final class PlayerHeads {
     private PlayerHeads() {}
 
     static void drop(ServerPlayer victim, DamageSource source) {
-        if (!(source.getEntity() instanceof ServerPlayer killer) || killer == victim
+        if (!WayfarerConfig.playerHeadDropsEnabled()
+                || !(source.getEntity() instanceof ServerPlayer killer) || killer == victim
                 || victim.level().getGameRules().get(GameRules.KEEP_INVENTORY)
                 || victim.getRandom().nextDouble() >= WayfarerConfig.playerHeadDropChance()) {
             return;

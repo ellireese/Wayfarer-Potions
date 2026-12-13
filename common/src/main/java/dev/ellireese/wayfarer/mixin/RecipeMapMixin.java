@@ -39,7 +39,8 @@ abstract class RecipeMapMixin {
             return;
         }
         var config = WayfarerConfig.get(potion);
-        if (!config.enabled()) {
+        if (!config.enabled() || (!config.specialSplash()
+                && entry.key().identifier().equals(dev.ellireese.wayfarer.Wayfarer.id("brewing/splash_friendship_gunpowder")))) {
             callback.cancel();
             return;
         }

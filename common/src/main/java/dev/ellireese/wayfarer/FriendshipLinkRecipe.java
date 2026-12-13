@@ -22,8 +22,10 @@ final class FriendshipLinkRecipe extends CustomRecipe {
     @Override
     public boolean matches(CraftingInput input, Level level) {
         // The client recipe preview uses the same ingredients. The server owns configuration.
-        return (level.isClientSide() || WayfarerConfig.enabled(WayfarerConfig.Potion.FRIENDSHIP))
-                && ingredients(input) != null;
+        var ingredients = ingredients(input);
+        var potion = WayfarerConfig.Potion.FRIENDSHIP;
+        return ingredients != null && (level.isClientSide() || WayfarerConfig.enabled(potion)
+                && (!(ingredients.bottle().getItem() instanceof FriendshipSplashPotion) || WayfarerConfig.get(potion).specialSplash()));
     }
 
     @Override
@@ -50,7 +52,9 @@ final class FriendshipLinkRecipe extends CustomRecipe {
         ItemStack bottle = null;
         FriendshipPotion.Target target = null;
         for (var stack : input.items()) {
-            if (stack.getItem() instanceof FriendshipPotion && FriendshipPotion.Target.from(stack) == null) {
+            var item = stack.getItem();
+            boolean linkable = item instanceof FriendshipPotion || item instanceof FriendshipSplashPotion;
+            if (linkable && FriendshipPotion.Target.from(stack) == null) {
                 bottle = stack;
             } else if (stack.is(Items.PLAYER_HEAD)) {
                 target = headTarget(stack);

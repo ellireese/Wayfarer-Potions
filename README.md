@@ -13,11 +13,19 @@ Brew Home, Returning, or Wanderlust with gunpowder for splash variants. These th
 
 Splash potions affect players in the splash area, including the thrower if they are close enough. Each player hit by Home goes to their own recorded bed. Returning uses each player's own last death location, and Wanderlust selects a random destination separately for each player. A player without a recorded bed or death location stays in place when hit by the corresponding potion.
 
+The group modes are off by default. Set `home.splashToThrowerBed` to `true`
+to send players hit by a Home splash to the thrower's recorded bed. The splash
+requires a player thrower with a recorded bed. Set
+`wanderlust.splashSharedDestination` to `true` to send eligible players hit by
+one splash to the same random destination. This uses Wayfarer's destination
+search and cooldown, even with FTB Essentials installed. Returning stays
+personal.
+
 ## Install
 
 Install the JAR for your loader on the client and server. Fabric requires Fabric Loader 0.20.1 or later and Fabric API for Minecraft 26.3. The NeoForge build targets NeoForge 26.3.0.118 or later in the 26.3 series. Both builds use Java 25.
 
-To use the alternate bottle art, enable **Custom Wayfarer Potion Sprite** under **Options > Resource Packs**. The pack ships inside the mod and starts disabled.
+To use the alternate bottle art, enable **Custom Wayfarer Potion Sprite** under **Options > Resource Packs**. The bundled pack starts disabled and includes sprites for the drinkable and splash versions of all four potions.
 
 When switching loaders on an existing world, player waypoint and cooldown data use the original loader's attachment storage. Record new bed and death waypoints after switching. Item, effect, and potion IDs are the same on both builds.
 
@@ -34,11 +42,20 @@ The requester sees a 30-second countdown. An unanswered request expires. Keep
 the bottle in the same hand while waiting. Only a successful teleport spends the
 potion. The **Block** hover tooltip explains that blocking declines the current
 request and prevents new requests from that player for 30 minutes, even if they
-reconnect or the world restarts. Friendship has no splash or cleric variant.
+reconnect or the world restarts. Linked Friendship bottles glint. Friendship
+has no cleric variant.
 
-A player killed by another player has a 50% chance to drop their named head
-with their skin. Keep Inventory suppresses the drop. The top-level
-`playerHeadDropChance` config field accepts a number from 0 to 1.
+Set `friendship.splashEnabled` to `true` to brew Friendship with gunpowder.
+You can convert a linked bottle or bind an unlinked splash bottle with a head
+after brewing. The bottle is spent on throw. If the linked player is online,
+they receive one request listing the eligible players caught in the splash.
+Accepting teleports those players near them. **Block** applies to the thrower,
+and players the recipient already blocked are excluded from the request.
+
+Player head drops are off by default. Set `playerHeadDropsEnabled` to `true`
+to allow players killed by another player to drop their named head with their
+skin. `playerHeadDropChance` accepts a number from `0` (never) to `1` (every
+eligible kill) and defaults to `0.5` (50%). Keep Inventory prevents the drop.
 
 ## Configure Potions
 
@@ -46,11 +63,14 @@ The first launch creates `config/wayfarer-potions.json`. On a dedicated server,
 edit the server's file. In single-player, edit the file in your game instance.
 Restart Minecraft or the server after editing.
 
-This is the generated default config. Missing fields in existing config files
-use these defaults.
+The generated config includes a `_notes` section that explains each setting.
+Existing configs receive the notes and any missing head-drop and group splash
+settings at startup.
+The settings below show the defaults.
 
 ```json
 {
+  "playerHeadDropsEnabled": false,
   "playerHeadDropChance": 0.5,
   "potionStackingEnabled": false,
   "home": {
@@ -58,7 +78,8 @@ use these defaults.
     "basePotion": "minecraft:awkward",
     "reagent": "minecraft:compass",
     "disabledDimensions": [],
-    "clericTradeEnabled": true
+    "clericTradeEnabled": true,
+    "splashToThrowerBed": false
   },
   "returning": {
     "enabled": true,
@@ -72,14 +93,16 @@ use these defaults.
     "basePotion": "minecraft:awkward",
     "reagent": "minecraft:chorus_fruit",
     "disabledDimensions": [],
-    "clericTradeEnabled": true
+    "clericTradeEnabled": true,
+    "splashSharedDestination": false
   },
   "friendship": {
     "enabled": true,
     "basePotion": "minecraft:awkward",
     "reagent": "minecraft:ender_eye",
     "disabledDimensions": [],
-    "clericTradeEnabled": true
+    "clericTradeEnabled": true,
+    "splashEnabled": false
   }
 }
 ```
@@ -91,8 +114,9 @@ match the server setting in each client's config so inventory previews agree.
 
 Use a registered potion ID for `basePotion` and a registered item ID for
 `reagent`. Changes apply to the drinkable recipe and any direct splash recipe.
-Gunpowder still converts Home, Returning, and Wanderlust into their splash
-variants. Invalid recipe IDs fall back to the default recipe and log a warning.
+Gunpowder converts Home, Returning, Wanderlust, and (when enabled) Friendship
+into their splash variants. Invalid recipe IDs fall back to the default recipe
+and log a warning.
 
 Set an entry's `enabled` to `false` to block brewing, cleric purchases,
 Friendship linking where applicable, and teleportation for that potion. Existing

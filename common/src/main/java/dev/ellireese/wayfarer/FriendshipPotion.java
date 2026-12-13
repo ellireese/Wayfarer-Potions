@@ -45,6 +45,11 @@ final class FriendshipPotion extends PotionItem {
     }
 
     @Override
+    public boolean isFoil(ItemStack stack) {
+        return Target.from(stack) != null;
+    }
+
+    @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
             FriendshipRequests.start(serverPlayer, hand);

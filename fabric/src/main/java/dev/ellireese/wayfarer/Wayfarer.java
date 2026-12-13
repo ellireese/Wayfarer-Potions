@@ -21,6 +21,8 @@ public final class Wayfarer implements ModInitializer {
         WayfarerPotions.init();
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ITEM,
                 id("friendship"), new FriendshipPotion());
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ITEM,
+                id("splash_friendship"), new FriendshipSplashPotion());
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
                 id("link_friendship"), FriendshipLinkRecipe.SERIALIZER);
         WayfarerEvents.register();

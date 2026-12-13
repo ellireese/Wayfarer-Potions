@@ -1,6 +1,6 @@
 subprojects {
     group = 'dev.ellireese'
-    version = '2.0.0'
+    version = '2.0.1'
 
     plugins.withType(JavaPlugin).configureEach {
         java.toolchain.languageVersion = JavaLanguageVersion.of(25)

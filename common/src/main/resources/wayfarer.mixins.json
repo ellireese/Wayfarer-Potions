@@ -9,7 +9,9 @@
     "MerchantOfferMixin",
     "ClericOfferMixin",
     "ItemStackMixin",
-    "ItemInstanceMixin"
+    "ItemInstanceMixin",
+    "BrewingRecipeMixin",
+    "ThrownSplashPotionMixin"
   ],
   "injectors": {
     "defaultRequire": 1
